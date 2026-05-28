@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Nexora — A premium full-stack Contact Management Suite with real-time search, recycle bin, import/export, and map integration.">
+  <title>Nexora — Contact Management Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- PapaParse for robust CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- QRCode for scannable contact sharing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.1/qrcode.min.js"></script>
+</head>
+<body class="dark-mode">
+
+  <!-- Starfield Background -->
+  <canvas id="starfield" class="starfield"></canvas>
+
+  <!-- PIN Lock Screen -->
+  <div id="pin-screen" class="pin-screen">
+    <div class="pin-container">
+      <div class="pin-header">
+        <div class="pin-logo">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2>Nexora Secured</h2>
+        <p>Enter PIN to unlock your directory</p>
+      </div>
+      <div class="pin-dots" id="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="pin-numpad">
+        <button class="num-btn" data-val="1">1</button>
+        <button class="num-btn" data-val="2">2</button>
+        <button class="num-btn" data-val="3">3</button>
+        <button class="num-btn" data-val="4">4</button>
+        <button class="num-btn" data-val="5">5</button>
+        <button class="num-btn" data-val="6">6</button>
+        <button class="num-btn" data-val="7">7</button>
+        <button class="num-btn" data-val="8">8</button>
+        <button class="num-btn" data-val="9">9</button>
+        <button class="num-btn empty"></button>
+        <button class="num-btn" data-val="0">0</button>
+        <button class="num-btn" id="pin-delete">⌫</button>
+      </div>
+      <div class="pin-footer">Default PIN: 1234</div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+            <line x1="12" y1="22" x2="12" y2="15.5"/>
+            <polyline points="22 8.5 12 15.5 2 8.5"/>
+          </svg>
+        </div>
+        <h1 class="logo-text">Nexora</h1>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="contacts" id="nav-contacts">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>All Contacts</span>
+      </button>
+      <button class="nav-item" data-view="favorites" id="nav-favorites">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>Favorites</span>
+      </button>
+      <button class="nav-item" data-view="bin" id="nav-bin">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span>Recycle Bin</span>
+        <span class="bin-badge hidden" id="bin-badge">0</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="db-status">
+        <div class="db-dot"></div>
+        <span>SQLite Connected</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content" id="main-content">
+    <!-- Header Container -->
+    <div class="header-container">
+      <header class="top-bar">
+        <button class="menu-toggle" id="menu-toggle">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="search-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="search-input" id="search-input" placeholder="Search by name, phone, company, city..." autocomplete="off">
+          <kbd class="search-kbd">Ctrl+K</kbd>
+        </div>
+        
+        <div class="sort-wrapper">
+          <select class="sort-dropdown glass-select" id="sort-dropdown">
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="name_desc">Name (Z–A)</option>
+            <option value="date_newest">Newest first</option>
+            <option value="date_oldest">Oldest first</option>
+            <option value="last_edited">Last edited</option>
+          </select>
+        </div>
+
+        <!-- Import / Export action group -->
+        <div class="io-group">
+          <button class="btn btn-io" id="btn-export" title="Export all contacts as CSV">
+            <!-- Download icon -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span class="io-label">Export CSV</span>
+          </button>
+          <label class="btn btn-io" id="btn-import" title="Import contacts from CSV">
+            <!-- Upload icon -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="io-label">Import</span>
+            <input type="file" accept=".csv,.CSV" id="file-import" style="display:none">
+          </label>
+        </div>
+
+        <button class="btn btn-primary" id="btn-add-contact">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add Contact</span>
+        </button>
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+          <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </header>
+
+      <!-- Category Filter Chips global -->
+      <div class="filter-bar global-filter-bar" id="filter-bar">
+        <button class="chip active" data-category="All">All</button>
+        <button class="chip" data-category="Personal"><span class="chip-dot" style="background:#6C5CE7"></span> Personal</button>
+        <button class="chip" data-category="Work"><span class="chip-dot" style="background:#0984E3"></span> Work</button>
+        <button class="chip" data-category="Family"><span class="chip-dot" style="background:#00B894"></span> Family</button>
+        <button class="chip" data-category="Friends"><span class="chip-dot" style="background:#E17055"></span> Friends</button>
+        <button class="chip" data-category="Other"><span class="chip-dot" style="background:#636E72"></span> Other</button>
+      </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <section class="view active" id="view-dashboard">
+      <!-- Backup Reminder Banner -->
+      <div class="backup-banner hidden" id="backup-banner">
+        <div class="banner-content">
+          <span class="banner-icon">⚠️</span>
+          <span class="banner-text" id="backup-banner-text">No backup in 7+ days. Backup your contacts now.</span>
+        </div>
+        <button class="banner-action" id="btn-banner-backup">Backup Now →</button>
+      </div>
+
+      <div class="view-header"><h2 class="view-title">Dashboard</h2><p class="view-subtitle">Overview of your Nexora directory</p></div>
+      
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card stat-total">
+          <div class="stat-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">Total Contacts</span>
+          </div>
+        </div>
+        <div class="stat-card stat-favorites">
+          <div class="stat-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="stat-favorites">0</span>
+            <span class="stat-label">Favorites</span>
+          </div>
+        </div>
+        <div class="stat-card stat-recent">
+          <div class="stat-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="stat-recent">0</span>
+            <span class="stat-label">Added This Week</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-widgets-row">
+        <div class="category-breakdown">
+          <h3 class="section-title">Category Breakdown</h3>
+          <div class="category-bars" id="category-bars"></div>
+        </div>
+        <div class="birthday-section">
+          <h3 class="section-title">🎂 Upcoming Birthdays</h3>
+          <div class="birthday-widget" id="birthday-widget">
+            <div class="birthday-loading">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="recent-contacts">
+        <div class="section-header">
+          <h3 class="section-title">Recent Contacts</h3>
+          <button class="btn btn-ghost" id="btn-view-all">View All →</button>
+        </div>
+        <div class="contacts-mini-grid" id="recent-contacts-grid"></div>
+      </div>
+    </section>
+
+    <!-- Contacts View -->
+    <section class="view" id="view-contacts">
+      <div class="view-header">
+        <div class="view-header-row">
+          <div><h2 class="view-title" id="contacts-view-title">All Contacts</h2><p class="view-subtitle" id="contacts-view-subtitle">Manage your directory</p></div>
+          <div class="view-actions">
+          </div>
+        </div>
+      </div>
+
+      <!-- A-Z Index Bar -->
+      <div class="az-bar" id="az-bar">
+        <button class="az-btn active" data-letter="All">All</button>
+      </div>
+
+
+
+      <div class="contacts-grid" id="contacts-grid"></div>
+      <div class="empty-state hidden" id="empty-state"><svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="11"/></svg><h3>No contacts found</h3><p>Try adjusting your search or filters</p></div>
+      <div class="loading-skeleton hidden" id="loading-skeleton"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+
+    <!-- Recycle Bin View -->
+    <section class="view" id="view-bin">
+      <div class="view-header"><h2 class="view-title">Recycle Bin</h2><p class="view-subtitle">Deleted contacts — restore or permanently remove</p></div>
+      <div class="bin-grid" id="bin-grid"></div>
+      <div class="empty-state hidden" id="bin-empty"><svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><h3>Recycle Bin is empty</h3><p>Deleted contacts will appear here</p></div>
+    </section>
+  </main>
+
+  <!-- Contact Modal (Add/Edit) -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="contact-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Add New Contact</h2>
+        <button class="modal-close" id="modal-close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <form class="modal-form" id="contact-form">
+        <input type="hidden" id="form-id">
+
+        <!-- Profile Photo Upload -->
+        <div class="photo-upload-area">
+          <div class="photo-circle" id="photo-circle">
+            <span class="photo-placeholder" id="photo-placeholder">📷</span>
+            <img class="photo-preview hidden" id="photo-preview" alt="Profile photo">
+            <div class="photo-overlay">Edit</div>
+          </div>
+          <input type="file" accept="image/*" id="form-photo-input" style="display:none">
+          <input type="hidden" id="form-profile-pic">
+          <button type="button" class="photo-remove-btn hidden" id="photo-remove-btn">✕ Remove</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label for="form-first-name">First Name *</label><input type="text" id="form-first-name" placeholder="e.g. Aarav" required></div>
+          <div class="form-group"><label for="form-last-name">Last Name *</label><input type="text" id="form-last-name" placeholder="e.g. Sharma" required></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="form-phone">Phone *</label><input type="tel" id="form-phone" placeholder="e.g. +91 98100 12345" required></div>
+          <div class="form-group"><label for="form-email">Email</label><input type="email" id="form-email" placeholder="e.g. name@email.com"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="form-category">Category</label><select id="form-category"><option value="Personal">Personal</option><option value="Work">Work</option><option value="Family">Family</option><option value="Friends">Friends</option><option value="Other">Other</option></select></div>
+          <div class="form-group"><label for="form-company">Company</label><input type="text" id="form-company" placeholder="e.g. TechCorp"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="form-city">City</label><input type="text" id="form-city" placeholder="e.g. Mumbai"></div>
+          <div class="form-group"><label for="form-address">Address</label><input type="text" id="form-address" placeholder="e.g. 12 MG Road, Delhi"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="form-birthday">🎂 Birthday</label>
+            <input type="date" id="form-birthday">
+          </div>
+          <div class="form-group">
+            <label>🏷️ Tags</label>
+            <div class="tag-input-wrapper" id="tag-input-wrapper">
+              <div class="tags-display" id="tags-display"></div>
+              <input type="text" id="form-tag-input" placeholder="Type a tag, press Enter…" autocomplete="off">
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="form-linkedin">LinkedIn</label>
+            <div class="social-input-wrapper">
+              <svg class="social-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+              <input type="url" id="form-linkedin" placeholder="linkedin.com/in/username">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="form-twitter">Twitter / X</label>
+            <div class="social-input-wrapper">
+              <svg class="social-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L2.25 2.25h6.985l4.267 5.643zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              <input type="url" id="form-twitter" placeholder="twitter.com/username">
+            </div>
+          </div>
+        </div>
+        <div class="form-group"><label for="form-notes">Notes</label><textarea id="form-notes" rows="2" placeholder="Any additional notes..."></textarea></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-form">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-form"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg><span id="btn-submit-text">Save Contact</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="delete-overlay">
+    <div class="modal modal-small" id="delete-modal">
+      <div class="delete-icon-wrapper"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></div>
+      <h3 class="delete-title">Delete Contact?</h3>
+      <p class="delete-message" id="delete-message">This contact will be moved to the Recycle Bin.</p>
+      <div class="delete-actions">
+        <button class="btn btn-ghost" id="btn-cancel-delete">Cancel</button>
+        <button class="btn btn-danger" id="btn-confirm-delete">Move to Bin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Detail Slide-in -->
+  <div class="detail-overlay" id="detail-overlay">
+    <div class="detail-panel" id="detail-panel">
+      <button class="detail-close" id="detail-close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <div class="detail-content" id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- Contact Share Modal (QR) -->
+  <div class="modal-overlay" id="qr-overlay">
+    <div class="modal modal-small" id="qr-modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Share Contact</h2>
+        <button class="modal-close" id="qr-close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="qr-content">
+        <p class="qr-hint">Scan with phone camera to save contact</p>
+        <div class="qr-frame">
+          <canvas id="qr-canvas"></canvas>
+        </div>
+        <div class="qr-contact-info">
+          <div class="qr-name" id="qr-contact-name">Name</div>
+          <div class="qr-phone" id="qr-contact-phone">Phone</div>
+        </div>
+        <div class="qr-actions">
+          <button class="btn btn-primary" id="btn-download-qr">Download QR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
